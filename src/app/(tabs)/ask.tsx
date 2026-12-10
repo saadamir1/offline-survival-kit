@@ -33,9 +33,13 @@ export default function AskScreen() {
     },
   ]);
 
+  const selectedModelId = useAiStore((s) => s.selectedModelId);
+  const activeModelId = useAiStore((s) => s.activeModelId);
+
   useEffect(() => {
-    void offlineModelExists().then(setModelReady);
-  }, [setModelReady]);
+    const id = activeModelId ?? selectedModelId;
+    void offlineModelExists(id).then(setModelReady);
+  }, [activeModelId, selectedModelId, setModelReady]);
 
   const onAsk = async () => {
     const q = input.trim();

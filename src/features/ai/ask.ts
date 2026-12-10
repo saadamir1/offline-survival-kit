@@ -1,3 +1,4 @@
+import { useAiStore } from '@/features/ai/ai-store';
 import {
   completeLlama,
   isLlamaLoaded,
@@ -29,13 +30,15 @@ export async function askOffline(question: string): Promise<AskResult> {
     heading: c.heading,
   }));
 
-  const hasFile = await offlineModelExists();
+  const { activeModelId, selectedModelId } = useAiStore.getState();
+  const modelId = activeModelId ?? selectedModelId;
+  const hasFile = await offlineModelExists(modelId);
   const native = isLlamaNativeAvailable();
 
   if (hasFile && native) {
-    const path = getOfflineModelPath();
+    const path = getOfflineModelPath(modelId);
     if (!isLlamaLoaded()) {
-      await loadLlama(path);
+      await loadLlama(path, modelId);
     }
     const prompt = buildRagPrompt(question, chunks);
     const text = await completeLlama(prompt);

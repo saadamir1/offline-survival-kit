@@ -1,4 +1,4 @@
-import { OFFLINE_MODEL } from '@/features/ai/model-config';
+import { getModelById, type OfflineModelOption } from '@/features/ai/model-config';
 import { logger } from '@/lib/logger';
 
 type LlamaContextLike = {
@@ -16,6 +16,7 @@ type LlamaContextLike = {
 
 let context: LlamaContextLike | null = null;
 let loadedPath: string | null = null;
+let loadedModel: OfflineModelOption | null = null;
 
 export function isLlamaNativeAvailable(): boolean {
   try {
@@ -37,12 +38,17 @@ export async function unloadLlama(): Promise<void> {
   }
   context = null;
   loadedPath = null;
+  loadedModel = null;
 }
 
-export async function loadLlama(modelPath: string): Promise<void> {
+export async function loadLlama(
+  modelPath: string,
+  modelId?: string,
+): Promise<void> {
   if (context && loadedPath === modelPath) return;
 
   await unloadLlama();
+  const model = getModelById(modelId);
 
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { initLlama } = require('llama.rn') as {
@@ -52,17 +58,19 @@ export async function loadLlama(modelPath: string): Promise<void> {
   context = await initLlama({
     model: modelPath,
     use_mlock: true,
-    n_ctx: OFFLINE_MODEL.contextSize,
+    n_ctx: model.contextSize,
     n_gpu_layers: 0,
   });
   loadedPath = modelPath;
+  loadedModel = model;
 }
 
 export async function completeLlama(prompt: string): Promise<string> {
   if (!context) throw new Error('Model not loaded');
+  const maxTokens = loadedModel?.maxTokens ?? 192;
   const result = await context.completion({
     prompt,
-    n_predict: OFFLINE_MODEL.maxTokens,
+    n_predict: maxTokens,
     temperature: 0.2,
     stop: ['</s>', '<|im_end|>', 'Question:', 'User:'],
   });
