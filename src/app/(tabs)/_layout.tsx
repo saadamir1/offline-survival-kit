@@ -24,6 +24,11 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf="book.fill" md="menu_book" />
       </NativeTabs.Trigger>
 
+      <NativeTabs.Trigger name="kit">
+        <NativeTabs.Trigger.Label>{tabs.kit}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="checkmark.circle.fill" md="task_alt" />
+      </NativeTabs.Trigger>
+
       <NativeTabs.Trigger name="search">
         <NativeTabs.Trigger.Label>{tabs.search}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />

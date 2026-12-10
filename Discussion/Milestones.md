@@ -6,12 +6,13 @@
 2. **2026-12-11** — Bundled 10 offline guides + local search.
 3. **2026-12-11** — Tabs: Home / Guides / Search / Settings + guide detail stack.
 4. **2026-12-11** — Craft UI (field teal palette), i18n, docs, GitHub publish.
+5. **2026-12-11** — Expo Go smoke OK.
+6. **2026-12-11** — Expanded 15 detailed guides; My kit (checklists, saves, recent); storage clarified (on-device bundle).
 
 ## Next
 
-5. Expo Go smoke on phone.
-6. Bookmarks / recently opened.
-7. Optional on-device AI (search-first remains default).
+7. Optional on-device AI / RAG (search-first remains default).
+8. AR/UR locale packs.
 
 ## Guides from user
 

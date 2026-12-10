@@ -58,6 +58,7 @@ export default function SettingsScreen() {
       </Card>
 
       <Card title={copy.offlineTitle} hint={copy.offlineBody} accent />
+      <Card title={copy.storageTitle} hint={copy.storageBody} />
       <Card title={copy.aiTitle} hint={copy.aiBody} />
       <Card title={copy.disclaimerTitle} hint={copy.disclaimerBody} />
 

@@ -1,6 +1,7 @@
 /** Central storage keys — avoid magic strings across features. */
 export const StorageKeys = {
-  settings: 'mf.settings.v1',
-  locale: 'mf.locale.v1',
-  onboardingDone: 'mf.onboarding.done.v1',
+  settings: 'sk.settings.v1',
+  locale: 'sk.locale.v1',
+  onboardingDone: 'sk.onboarding.done.v1',
+  kit: 'sk.kit.v1',
 } as const;

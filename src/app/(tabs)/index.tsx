@@ -33,12 +33,19 @@ export default function HomeScreen() {
         </ThemedText>
       </View>
 
+      <Card title={copy.storageTitle} hint={copy.storageBody} accent />
+
       <View style={styles.actions}>
         <Button label={copy.searchCta} onPress={() => router.push('/search')} />
         <Button
           label={copy.browseAll}
           variant="secondary"
           onPress={() => router.push('/guides')}
+        />
+        <Button
+          label={copy.kitCta}
+          variant="ghost"
+          onPress={() => router.push('/kit')}
         />
       </View>
 

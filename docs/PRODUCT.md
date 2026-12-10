@@ -4,14 +4,24 @@
 
 Give a dispatcher-style, calm offline kit: short guides + search when signal is gone.
 
-## Scope v1
+## Storage
+
+| Data | Where |
+|------|--------|
+| Guide text | Bundled in the app binary (on phone) |
+| Search index | Built in memory from that bundle |
+| Bookmarks / checklist ticks / recent | AsyncStorage on device |
+| Server | None for core kit |
+
+## Scope
 
 | In | Out |
 |----|-----|
-| Bundled guides | Cloud sync |
-| Local search | Forced AI chat |
-| Theme + craft UI | Tracking / spy features |
-| Disclaimer copy | Paid API requirement |
+| Bundled detailed guides | Cloud sync |
+| Local search | Forced AI / RAG chat |
+| Checklists + saves + recent | Tracking / spy features |
+| Theme + craft UI | Paid API requirement |
+| Disclaimer copy | |
 
 ## Sources
 

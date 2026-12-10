@@ -21,12 +21,10 @@ function RootStack() {
         contentStyle: { backgroundColor: theme.background },
       }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="guide/[id]" options={{ title: 'Guide', presentation: 'card' }} />
       <Stack.Screen
-        name="guide/[id]"
-        options={{
-          title: 'Guide',
-          presentation: 'card',
-        }}
+        name="checklist/[id]"
+        options={{ title: 'Checklist', presentation: 'card' }}
       />
     </Stack>
   );

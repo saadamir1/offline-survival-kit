@@ -1,12 +1,14 @@
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 
-import { EmptyState, Screen } from '@/components/foundation';
+import { Button, EmptyState, Screen } from '@/components/foundation';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { CATEGORY_LABEL } from '@/features/survival/categories';
 import { PriorityPill } from '@/features/survival/components/PriorityPill';
 import { getGuideById } from '@/features/survival/content/guides';
+import { useKitStore } from '@/features/survival/kit-store';
 import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/i18n';
 
@@ -16,6 +18,15 @@ export default function GuideDetailScreen() {
   const theme = useTheme();
   const copy = t().guide;
   const common = t().common;
+  const markRecent = useKitStore((s) => s.markRecent);
+  const toggleBookmark = useKitStore((s) => s.toggleBookmark);
+  const bookmarked = useKitStore((s) =>
+    guide ? s.bookmarks.includes(guide.id) : false,
+  );
+
+  useEffect(() => {
+    if (guide) markRecent(guide.id);
+  }, [guide, markRecent]);
 
   if (!guide) {
     return (
@@ -45,6 +56,13 @@ export default function GuideDetailScreen() {
         <ThemedText type="small" themeColor="textMuted">
           {copy.minutes.replace('{n}', String(guide.readMinutes))}
         </ThemedText>
+
+        <Button
+          label={bookmarked ? copy.saved : copy.save}
+          variant={bookmarked ? 'secondary' : 'primary'}
+          onPress={() => toggleBookmark(guide.id)}
+          style={styles.saveBtn}
+        />
 
         <ThemedText type="defaultSemiBold" style={styles.sectionLabel}>
           {copy.sections}
@@ -88,6 +106,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
   },
   title: { letterSpacing: -0.5 },
+  saveBtn: { alignSelf: 'flex-start', minWidth: 120 },
   sectionLabel: { marginTop: Spacing.two },
   block: {
     borderRadius: Radius.lg,
