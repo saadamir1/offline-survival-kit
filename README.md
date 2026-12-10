@@ -29,9 +29,15 @@ Bookmarks + checklist ticks use **AsyncStorage** on the device.
 - Light / dark / system
 - Auth left **off**
 
+## Offline AI (optional)
+
+- **Settings → Download model** (~100MB SmolLM2 GGUF from Hugging Face — source probed first)
+- **Ask** tab uses guide retrieval + model when a **native/dev build** has `llama.rn`
+- In **Expo Go**: download works; answers use **extractive** guide text until you run a native build  
+  See `docs/OFFLINE_AI.md`
+
 ## Not yet
 
-- On-device LLM / RAG chat
 - Cloud sync
 - Live emergency APIs
 

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Card, Screen } from '@/components/foundation';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
+import { ModelManagerCard } from '@/features/ai/ModelManagerCard';
 import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/i18n';
 import { env } from '@/lib/env';
@@ -56,6 +57,8 @@ export default function SettingsScreen() {
           })}
         </View>
       </Card>
+
+      <ModelManagerCard />
 
       <Card title={copy.offlineTitle} hint={copy.offlineBody} accent />
       <Card title={copy.storageTitle} hint={copy.storageBody} />

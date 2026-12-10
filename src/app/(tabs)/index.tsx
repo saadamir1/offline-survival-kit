@@ -47,6 +47,11 @@ export default function HomeScreen() {
           variant="ghost"
           onPress={() => router.push('/kit')}
         />
+        <Button
+          label={copy.askCta}
+          variant="ghost"
+          onPress={() => router.push('/ask')}
+        />
       </View>
 
       <ThemedText type="defaultSemiBold">{copy.criticalTitle}</ThemedText>

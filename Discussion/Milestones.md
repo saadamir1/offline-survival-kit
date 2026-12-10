@@ -8,11 +8,12 @@
 4. **2026-12-11** — Craft UI (field teal palette), i18n, docs, GitHub publish.
 5. **2026-12-11** — Expo Go smoke OK.
 6. **2026-12-11** — Expanded 15 detailed guides; My kit (checklists, saves, recent); storage clarified (on-device bundle).
+7. **2026-12-11** — Optional offline AI: HF GGUF download (probed), Ask tab RAG, llama.rn for native builds; Expo Go extractive.
 
 ## Next
 
-7. Optional on-device AI / RAG (search-first remains default).
-8. AR/UR locale packs.
+8. Native/dev client smoke for full neural Ask.
+9. AR/UR locale packs.
 
 ## Guides from user
 

@@ -29,6 +29,11 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf="checkmark.circle.fill" md="task_alt" />
       </NativeTabs.Trigger>
 
+      <NativeTabs.Trigger name="ask">
+        <NativeTabs.Trigger.Label>{tabs.ask}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="text.bubble.fill" md="chat" />
+      </NativeTabs.Trigger>
+
       <NativeTabs.Trigger name="search">
         <NativeTabs.Trigger.Label>{tabs.search}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
