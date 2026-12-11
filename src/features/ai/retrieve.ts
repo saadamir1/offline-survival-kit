@@ -1,3 +1,4 @@
+import type { ChatTurn } from '@/features/ai/chat-history';
 import type { OfflineModelOption } from '@/features/ai/model-config';
 import { searchGuideChunks, type RagHit } from '@/features/ai/rag/guide-index';
 
@@ -14,9 +15,10 @@ export type RetrievedChunk = {
  * Grounded + relevance rules fix “Hi there” → random guide dumps.
  */
 export const OFFLINE_SYSTEM_PROMPT =
-  'You are a friendly offline preparedness coach. Answer the user\'s message directly. ' +
+  'You are a friendly offline preparedness coach. Answer the user\'s latest message. ' +
+  'Use recent chat only for continuity (names, follow-ups). ' +
   'If they greet or chat casually, reply briefly and warmly — no guide dump. ' +
-  'When Context is present, use only facts that clearly help the question. ' +
+  'When Context is present, use only facts that clearly help the latest question. ' +
   'If Context is empty or unrelated, say you need a clearer preparedness question (water, first aid, heat, go-bag…). ' +
   'Warm plain English. Short. Prefer bullets for steps. No invented medical prescriptions.';
 
@@ -44,8 +46,8 @@ export function buildRagUserMessage(question: string, chunks: RetrievedChunk[]):
   if (!chunks.length) {
     return (
       `Context: (none — no matching guide sections)\n\n` +
-      `User: ${question}\n\n` +
-      `Respond helpfully to the user. Do not invent a preparedness lecture.`
+      `Latest user message: ${question}\n\n` +
+      `Respond helpfully. Do not invent a preparedness lecture.`
     );
   }
 
@@ -53,23 +55,53 @@ export function buildRagUserMessage(question: string, chunks: RetrievedChunk[]):
     .slice(0, 2)
     .map(
       (c, i) =>
-        `[${i + 1}] ${c.guideTitle} — ${c.heading}\n${trimChunk(c.text, 360)}`,
+        `[${i + 1}] ${c.guideTitle} — ${c.heading}\n${trimChunk(c.text, 320)}`,
     )
     .join('\n\n');
 
   return (
-    `Context (use only if relevant to the user):\n${context}\n\n` +
-    `User: ${question}\n\n` +
-    `Answer the user only. Under 90 words. Bullets for steps. Skip Context that does not match.`
+    `Context (use only if relevant to the latest message):\n${context}\n\n` +
+    `Latest user message: ${question}\n\n` +
+    `Answer the latest message only. Under 90 words. Bullets for steps. Skip Context that does not match.`
   );
 }
 
-/** Full prompt string for the active model’s chat template. */
+function renderHistoryChatml(history: ChatTurn[]): string {
+  if (!history.length) return '';
+  return history
+    .map((m) => {
+      const role = m.role === 'user' ? 'user' : 'assistant';
+      return `<|im_start|>${role}\n${m.text}<|im_end|>\n`;
+    })
+    .join('');
+}
+
+function renderHistoryLlama3(history: ChatTurn[]): string {
+  if (!history.length) return '';
+  return history
+    .map((m) => {
+      const role = m.role === 'user' ? 'user' : 'assistant';
+      return `<|start_header_id|>${role}<|end_header_id|>\n\n${m.text}<|eot_id|>`;
+    })
+    .join('');
+}
+
+function renderHistoryPlain(history: ChatTurn[]): string {
+  if (!history.length) return '';
+  return (
+    history
+      .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.text}`)
+      .join('\n') + '\n\n'
+  );
+}
+
+/** Full prompt with optional compact recent history (fits existing n_ctx). */
 export function buildRagPrompt(
   question: string,
   chunks: RetrievedChunk[],
   model?: OfflineModelOption,
   systemPrompt?: string,
+  recentHistory: ChatTurn[] = [],
 ): string {
   const system = (systemPrompt?.trim() || OFFLINE_SYSTEM_PROMPT).slice(0, 800);
   const user = buildRagUserMessage(question, chunks);
@@ -78,6 +110,7 @@ export function buildRagPrompt(
   if (style === 'chatml') {
     return (
       `<|im_start|>system\n${system}<|im_end|>\n` +
+      renderHistoryChatml(recentHistory) +
       `<|im_start|>user\n${user}<|im_end|>\n` +
       `<|im_start|>assistant\n`
     );
@@ -86,12 +119,13 @@ export function buildRagPrompt(
   if (style === 'llama3') {
     return (
       `<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n${system}<|eot_id|>` +
+      renderHistoryLlama3(recentHistory) +
       `<|start_header_id|>user<|end_header_id|>\n\n${user}<|eot_id|>` +
       `<|start_header_id|>assistant<|end_header_id|>\n\n`
     );
   }
 
-  return `${system}\n\n${user}\n\nAnswer:`;
+  return `${system}\n\n${renderHistoryPlain(recentHistory)}${user}\n\nAnswer:`;
 }
 
 /** Extractive fallback when llama.rn is unavailable. */

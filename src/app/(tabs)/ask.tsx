@@ -62,10 +62,14 @@ export default function AskScreen() {
     const q = input.trim();
     if (!q || busy) return;
     setInput('');
+    // Prior turns only (welcome excluded) — compact history for the model
+    const priorMessages = messages
+      .filter((m) => m.text !== copy.welcome)
+      .map((m) => ({ role: m.role, text: m.text }));
     setMessages((m) => [...m, { role: 'user', text: q }]);
     setBusy(true);
     try {
-      const result = await askOffline(q);
+      const result = await askOffline(q, { priorMessages });
       const sourceLine =
         result.sources.length > 0
           ? `\n\n${copy.sources}: ${result.sources

@@ -1,5 +1,9 @@
 import { useAiStore } from '@/features/ai/ai-store';
 import {
+  buildRecentHistory,
+  type ChatTurn,
+} from '@/features/ai/chat-history';
+import {
   completeLlama,
   getLoadedModelId,
   isLlamaLoaded,
@@ -22,11 +26,19 @@ export type AskResult = {
   sources: { guideId: string; title: string; heading: string }[];
 };
 
+export type AskOptions = {
+  /** Prior UI messages (before the new user turn). Compacted for the model. */
+  priorMessages?: ChatTurn[];
+};
+
 /**
  * Offline ask: BM25+synonym RAG → llama.rn when neural+native+model,
  * else extractive from the same high-quality chunks.
  */
-export async function askOffline(question: string): Promise<AskResult> {
+export async function askOffline(
+  question: string,
+  options: AskOptions = {},
+): Promise<AskResult> {
   const { activeModelId, selectedModelId, useNeuralChat, customSystemPrompt } =
     useAiStore.getState();
   const modelId = activeModelId ?? selectedModelId;
@@ -34,8 +46,15 @@ export async function askOffline(question: string): Promise<AskResult> {
   const hasFile = await offlineModelExists(modelId);
   const native = isLlamaNativeAvailable();
 
-  // Top-2 chunks only — edge RAG best practice for small SLMs (less noise, less RAM/time)
-  const chunks = retrieveGuideChunks(question, 2);
+  // Blend last user ask into retrieval when current query is a short follow-up
+  const prior = buildRecentHistory(options.priorMessages ?? []);
+  const lastUser = [...prior].reverse().find((m) => m.role === 'user')?.text ?? '';
+  const retrievalQuery =
+    question.trim().split(/\s+/).length <= 4 && lastUser
+      ? `${lastUser} ${question}`
+      : question;
+
+  const chunks = retrieveGuideChunks(retrievalQuery, 2);
   const sources = chunks.map((c) => ({
     guideId: c.guideId,
     title: c.guideTitle,
@@ -52,6 +71,7 @@ export async function askOffline(question: string): Promise<AskResult> {
       chunks,
       model,
       customSystemPrompt || undefined,
+      prior,
     );
     const text = await completeLlama(prompt);
     return {
