@@ -9,11 +9,14 @@
 5. **2026-12-11** — Expo Go smoke OK.
 6. **2026-12-11** — Expanded 15 detailed guides; My kit (checklists, saves, recent); storage clarified (on-device bundle).
 7. **2026-12-11** — Optional offline AI: HF GGUF download (probed), Ask tab RAG, llama.rn for native builds; Expo Go extractive.
+8. **2026-12-11** — BM25 + synonym RAG; lean model RAM; compact chat memory.
+9. **2026-12-11** — Offline tools pack: compass, screen light, SOS flash — modern dial UI; Home entry; stack `/tools` (no 7th tab).
 
 ## Next
 
-8. Native/dev client smoke for full neural Ask.
-9. AR/UR locale packs.
+10. Install new preview APK → smoke Tools + Ask on phone.
+11. AR/UR locale packs.
+12. Optional later: maps / panic first-aid / AR.
 
 ## Guides from user
 

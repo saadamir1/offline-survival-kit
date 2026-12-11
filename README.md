@@ -14,6 +14,7 @@ Built on [mobile-foundation](https://github.com/saadamir1/mobile-foundation).
 | **Search** | Find sections on the device |
 | **My kit** | Checklists, saved guides, recently opened |
 | **Ask** | Optional offline Q&A over those guides |
+| **Tools** | Compass, screen light, SOS flash (no signal needed) |
 | **Settings** | Theme, model download, developer system prompt |
 
 Content ships **inside the app**. Bookmarks and checklist ticks stay in on-phone storage (AsyncStorage).

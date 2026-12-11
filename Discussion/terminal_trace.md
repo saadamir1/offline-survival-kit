@@ -2,6 +2,15 @@
 
 Newest on top.
 
+## 2026-12-11 — Offline tools pack
+
+```powershell
+cd D:\MYAPPS\offline-survival-kit
+# already: expo-sensors, expo-brightness, expo-keep-awake
+npm run typecheck
+# then: personal gh → commit/push → office gh → eas preview (no wait)
+```
+
 ## 2026-12-11 — Scaffold from foundation
 
 ```powershell

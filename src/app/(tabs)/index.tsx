@@ -1,5 +1,7 @@
 import { StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
+
+const TOOLS_HREF = '/tools' as Href;
 
 import { Button, Card, Screen } from '@/components/foundation';
 import { ThemedText } from '@/components/themed-text';
@@ -33,13 +35,25 @@ export default function HomeScreen() {
         </ThemedText>
       </View>
 
-      <Card title={copy.storageTitle} hint={copy.storageBody} accent />
+      <Card
+        title={copy.toolsTitle}
+        hint={copy.toolsBody}
+        accent
+        onPress={() => router.push(TOOLS_HREF)}
+      />
+
+      <Card title={copy.storageTitle} hint={copy.storageBody} />
 
       <View style={styles.actions}>
         <Button label={copy.searchCta} onPress={() => router.push('/search')} />
         <Button
-          label={copy.browseAll}
+          label={copy.toolsCta}
           variant="secondary"
+          onPress={() => router.push(TOOLS_HREF)}
+        />
+        <Button
+          label={copy.browseAll}
+          variant="ghost"
           onPress={() => router.push('/guides')}
         />
         <Button

@@ -21,6 +21,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...(config.ios ?? {}),
     supportsTablet: true,
     bundleIdentifier: process.env.IOS_BUNDLE_ID ?? 'com.saadamir1.survivalkit',
+    infoPlist: {
+      ...(config.ios?.infoPlist ?? {}),
+      NSMotionUsageDescription:
+        'Survival Kit uses motion sensors for the offline compass.',
+    },
   },
   android: {
     ...(config.android ?? {}),
@@ -31,6 +36,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     package: process.env.ANDROID_PACKAGE ?? 'com.saadamir1.survivalkit',
+    permissions: ['android.permission.HIGH_SAMPLING_RATE_SENSORS'],
   },
   web: {
     ...(config.web ?? {}),
@@ -41,6 +47,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-router',
     'expo-secure-store',
     'expo-dev-client',
+    'expo-brightness',
     [
       'expo-splash-screen',
       {
