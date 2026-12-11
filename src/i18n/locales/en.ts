@@ -128,9 +128,9 @@ export const en = {
     sourceDown: 'Model download source is down. Try again later.',
     downloadFailed: 'Download failed',
     askTitle: 'Ask',
-    askSubtitle: 'Offline answers from your guides. Optional on-device model for fuller replies.',
+    askSubtitle: 'Smart offline search of your guides. Optional on-device model for fuller replies.',
     welcome:
-      'Ask a preparedness question. I search guides on this phone. In Settings, download a model and set it Active — or stay on Guides only.',
+      'Ask a preparedness question. I search guides by meaning (not raw keyword dumps). Download a model in Settings for fuller replies — or stay on Guides only.',
     needModelTitle: 'No model file yet',
     needModelBody:
       'You can still ask — answers use guide extracts. Tap here to download a model (Tiny ~101MB up to Large ~770MB).',

@@ -1,5 +1,5 @@
 import type { OfflineModelOption } from '@/features/ai/model-config';
-import { SURVIVAL_GUIDES } from '@/features/survival/content/guides';
+import { searchGuideChunks, type RagHit } from '@/features/ai/rag/guide-index';
 
 export type RetrievedChunk = {
   guideId: string;
@@ -10,145 +10,29 @@ export type RetrievedChunk = {
 };
 
 /**
- * Keep short — every system token costs speed and room for the answer
- * on small on-device models. Longer prompts do slow generation a bit.
+ * Keep short — system tokens cost speed + answer room on tiny on-device models.
+ * Grounded + relevance rules fix “Hi there” → random guide dumps.
  */
 export const OFFLINE_SYSTEM_PROMPT =
-  'Friendly calm preparedness coach. Answer only what the user asked. ' +
-  'If they greet or chat casually, reply briefly and kindly — do not dump guide tips. ' +
-  'Use Context only when it helps the question. Warm plain English. Keep short. Prefer bullets for steps. ' +
-  'No invented medical advice. If Context is thin or unrelated, say so kindly.';
+  'You are a friendly offline preparedness coach. Answer the user\'s message directly. ' +
+  'If they greet or chat casually, reply briefly and warmly — no guide dump. ' +
+  'When Context is present, use only facts that clearly help the question. ' +
+  'If Context is empty or unrelated, say you need a clearer preparedness question (water, first aid, heat, go-bag…). ' +
+  'Warm plain English. Short. Prefer bullets for steps. No invented medical prescriptions.';
 
-const STOP = new Set([
-  'a',
-  'an',
-  'the',
-  'is',
-  'are',
-  'am',
-  'was',
-  'were',
-  'be',
-  'to',
-  'of',
-  'in',
-  'on',
-  'at',
-  'for',
-  'and',
-  'or',
-  'but',
-  'if',
-  'it',
-  'its',
-  'my',
-  'me',
-  'we',
-  'you',
-  'your',
-  'i',
-  'im',
-  'ive',
-  'id',
-  'do',
-  'does',
-  'did',
-  'how',
-  'what',
-  'when',
-  'where',
-  'why',
-  'who',
-  'can',
-  'could',
-  'would',
-  'should',
-  'please',
-  'hi',
-  'hey',
-  'hello',
-  'there',
-  'thanks',
-  'thank',
-  'ok',
-  'okay',
-  'yes',
-  'no',
-  'just',
-  'with',
-  'from',
-  'this',
-  'that',
-  'these',
-  'those',
-]);
-
-function tokens(q: string): string[] {
-  return q
-    .toLowerCase()
-    .split(/[^a-z0-9+]+/i)
-    .map((t) => t.trim())
-    .filter((t) => t.length >= 2 && !STOP.has(t));
+function toRetrieved(hits: RagHit[]): RetrievedChunk[] {
+  return hits.map((h) => ({
+    guideId: h.guideId,
+    guideTitle: h.guideTitle,
+    heading: h.heading,
+    text: h.text,
+    score: h.score,
+  }));
 }
 
-/** Casual greeting / thanks — no guide dump. */
-export function isCasualChat(question: string): boolean {
-  const raw = question.trim().toLowerCase().replace(/[!?.]+$/g, '');
-  if (!raw) return true;
-  if (
-    /^(hi|hello|hey|hiya|good morning|good afternoon|good evening|thanks|thank you|thx|ok|okay|bye|yo)\b/.test(
-      raw,
-    )
-  ) {
-    return true;
-  }
-  // Very short with no content tokens after stopword filter
-  return tokens(question).length === 0 && raw.split(/\s+/).length <= 4;
-}
-
-export function casualChatReply(question: string): string {
-  const raw = question.trim().toLowerCase();
-  if (/thank/.test(raw)) {
-    return 'You’re welcome. Ask anytime about water, first aid, heat, or your go-bag.';
-  }
-  if (/bye/.test(raw)) {
-    return 'Take care. I’m here when you need a preparedness tip.';
-  }
-  return 'Hi — I’m your offline survival helper. Ask about water, first aid, heat, shelter, or your go-bag whenever you’re ready.';
-}
-
-/** Keyword RAG over bundled guides — no embeddings, fully offline. */
-export function retrieveGuideChunks(query: string, limit = 4): RetrievedChunk[] {
-  const ts = tokens(query);
-  if (!ts.length) return [];
-
-  const chunks: RetrievedChunk[] = [];
-  for (const guide of SURVIVAL_GUIDES) {
-    for (const section of guide.sections) {
-      const blob = `${guide.title} ${guide.tags.join(' ')} ${section.heading} ${section.body}`.toLowerCase();
-      let score = 0;
-      for (const t of ts) {
-        if (guide.title.toLowerCase().includes(t)) score += 4;
-        if (section.heading.toLowerCase().includes(t)) score += 3;
-        if (guide.tags.some((tag) => tag.includes(t))) score += 2;
-        if (blob.includes(t)) score += 1;
-      }
-      if (score > 0) {
-        chunks.push({
-          guideId: guide.id,
-          guideTitle: guide.title,
-          heading: section.heading,
-          text: section.body,
-          score,
-        });
-      }
-    }
-  }
-
-  const ranked = chunks.sort((a, b) => b.score - a.score).slice(0, limit);
-  // Drop weak matches so greetings / vague words don't pull random guides
-  if (!ranked.length || ranked[0].score < 3) return [];
-  return ranked;
+/** Professional sparse RAG over bundled guides (BM25 + domain synonyms). */
+export function retrieveGuideChunks(query: string, limit = 2): RetrievedChunk[] {
+  return toRetrieved(searchGuideChunks(query, limit));
 }
 
 function trimChunk(text: string, maxChars: number): string {
@@ -157,18 +41,26 @@ function trimChunk(text: string, maxChars: number): string {
 }
 
 export function buildRagUserMessage(question: string, chunks: RetrievedChunk[]): string {
+  if (!chunks.length) {
+    return (
+      `Context: (none — no matching guide sections)\n\n` +
+      `User: ${question}\n\n` +
+      `Respond helpfully to the user. Do not invent a preparedness lecture.`
+    );
+  }
+
   const context = chunks
-    .slice(0, 3)
+    .slice(0, 2)
     .map(
       (c, i) =>
-        `[${i + 1}] ${c.guideTitle} — ${c.heading}\n${trimChunk(c.text, 420)}`,
+        `[${i + 1}] ${c.guideTitle} — ${c.heading}\n${trimChunk(c.text, 360)}`,
     )
     .join('\n\n');
 
   return (
-    `Context:\n${context || '(no matching guides)'}\n\n` +
-    `Question: ${question}\n\n` +
-    `Reply only to the question. Under 100 words. Bullets for steps. Ignore Context if it does not match.`
+    `Context (use only if relevant to the user):\n${context}\n\n` +
+    `User: ${question}\n\n` +
+    `Answer the user only. Under 90 words. Bullets for steps. Skip Context that does not match.`
   );
 }
 
@@ -202,19 +94,18 @@ export function buildRagPrompt(
   return `${system}\n\n${user}\n\nAnswer:`;
 }
 
-/** Extractive fallback when llama.rn native module is unavailable (e.g. Expo Go). */
+/** Extractive fallback when llama.rn is unavailable. */
 export function extractiveAnswer(question: string, chunks: RetrievedChunk[]): string {
-  if (isCasualChat(question)) {
-    return casualChatReply(question);
-  }
   if (!chunks.length) {
-    return (
-      'No matching guide sections found on this device. Try words like water, bleeding, heat, or go-bag — or open Guides.'
-    );
+    const q = question.trim().toLowerCase();
+    if (/^(hi|hello|hey|thanks|thank you|ok|okay|bye)\b/.test(q)) {
+      return 'Hi — ask about water, first aid, heat, shelter, or your go-bag whenever you’re ready.';
+    }
+    return 'I couldn’t find a close guide match. Try a clearer topic like water storage, bleeding, heat, or go-bag.';
   }
   const top = chunks.slice(0, 2);
   const body = top
-    .map((c) => `• ${c.guideTitle} / ${c.heading}: ${trimChunk(c.text, 280)}`)
+    .map((c) => `• ${c.guideTitle} / ${c.heading}: ${trimChunk(c.text, 260)}`)
     .join('\n\n');
   return `From your offline guides:\n\n${body}`;
 }

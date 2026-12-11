@@ -50,8 +50,9 @@ export const OFFLINE_MODELS: OfflineModelOption[] = [
     owner: 'Hugging Face',
     companyPitch: 'Compact on-device model for everyday tasks',
     minTier: 'low',
-    contextSize: 2048,
-    maxTokens: 160,
+    // Leaner n_ctx = less KV-cache RAM while answering (edge practice)
+    contextSize: 1024,
+    maxTokens: 140,
     promptStyle: 'chatml',
   },
   {
@@ -67,8 +68,8 @@ export const OFFLINE_MODELS: OfflineModelOption[] = [
     owner: 'Hugging Face',
     companyPitch: 'Compact on-device model for everyday tasks',
     minTier: 'low',
-    contextSize: 2048,
-    maxTokens: 160,
+    contextSize: 1024,
+    maxTokens: 140,
     promptStyle: 'chatml',
   },
   {
@@ -84,8 +85,8 @@ export const OFFLINE_MODELS: OfflineModelOption[] = [
     owner: 'Hugging Face',
     companyPitch: 'Stronger small on-device model — instruction & knowledge',
     minTier: 'mid',
-    contextSize: 2048,
-    maxTokens: 180,
+    contextSize: 1024,
+    maxTokens: 150,
     promptStyle: 'chatml',
   },
   {
@@ -101,8 +102,8 @@ export const OFFLINE_MODELS: OfflineModelOption[] = [
     owner: 'Alibaba (Qwen)',
     companyPitch: 'More knowledge & instruction following · 29+ languages',
     minTier: 'mid',
-    contextSize: 2048,
-    maxTokens: 180,
+    contextSize: 1024,
+    maxTokens: 150,
     promptStyle: 'chatml',
   },
   {
@@ -118,8 +119,8 @@ export const OFFLINE_MODELS: OfflineModelOption[] = [
     owner: 'Meta',
     companyPitch: 'Edge/mobile — local summarize, rewrite, follow instructions',
     minTier: 'high',
-    contextSize: 2048,
-    maxTokens: 180,
+    contextSize: 1536,
+    maxTokens: 160,
     promptStyle: 'llama3',
   },
 ];
