@@ -1,6 +1,6 @@
 import { useAiStore } from '@/features/ai/ai-store';
 import {
-  buildRecentHistory,
+  buildChatMemory,
   type ChatTurn,
 } from '@/features/ai/chat-history';
 import {
@@ -46,9 +46,10 @@ export async function askOffline(
   const hasFile = await offlineModelExists(modelId);
   const native = isLlamaNativeAvailable();
 
-  // Blend last user ask into retrieval when current query is a short follow-up
-  const prior = buildRecentHistory(options.priorMessages ?? []);
-  const lastUser = [...prior].reverse().find((m) => m.role === 'user')?.text ?? '';
+  // Recent turns + extractive digest of older chat (no extra LLM summarize call)
+  const memory = buildChatMemory(options.priorMessages ?? []);
+  const lastUser =
+    [...memory.recent].reverse().find((m) => m.role === 'user')?.text ?? '';
   const retrievalQuery =
     question.trim().split(/\s+/).length <= 4 && lastUser
       ? `${lastUser} ${question}`
@@ -71,7 +72,8 @@ export async function askOffline(
       chunks,
       model,
       customSystemPrompt || undefined,
-      prior,
+      memory.recent,
+      memory.digest,
     );
     const text = await completeLlama(prompt);
     return {

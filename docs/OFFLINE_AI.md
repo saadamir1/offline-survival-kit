@@ -37,7 +37,7 @@ No Pinecone / Chroma / SQLite vectors. No second embedding model in RAM.
 - **Unload after ~90s idle** and when app backgrounds
 - Smaller `n_ctx` (1024–1536) + 2 CPU threads → less KV-cache RAM / heat
 - Short max tokens + grounded prompt → less generation work
-- **Recent chat window:** last ~2 turns, truncated (~480 chars total). Stays inside the same `n_ctx` — extra RAM is roughly **a few MB of KV cache**, not another model copy
+- **Chat memory (summary-buffer style):** last ~2 turns verbatim + **extractive digest** of older turns (~280 chars). No second LLM summarize call (that would double inference on phone). Extra RAM ≈ few MB KV cache inside same `n_ctx`
 
 Yes: keeping a model loaded uses a large RAM slice and drains battery while inferencing. Unload when idle is the main fix.
 

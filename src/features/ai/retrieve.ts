@@ -16,7 +16,7 @@ export type RetrievedChunk = {
  */
 export const OFFLINE_SYSTEM_PROMPT =
   'You are a friendly offline preparedness coach. Answer the user\'s latest message. ' +
-  'Use recent chat only for continuity (names, follow-ups). ' +
+  'Use Earlier chat gist + recent turns for continuity. ' +
   'If they greet or chat casually, reply briefly and warmly — no guide dump. ' +
   'When Context is present, use only facts that clearly help the latest question. ' +
   'If Context is empty or unrelated, say you need a clearer preparedness question (water, first aid, heat, go-bag…). ' +
@@ -95,15 +95,20 @@ function renderHistoryPlain(history: ChatTurn[]): string {
   );
 }
 
-/** Full prompt with optional compact recent history (fits existing n_ctx). */
+/** Full prompt: system (+ optional digest) + recent turns + latest user (fits n_ctx). */
 export function buildRagPrompt(
   question: string,
   chunks: RetrievedChunk[],
   model?: OfflineModelOption,
   systemPrompt?: string,
   recentHistory: ChatTurn[] = [],
+  sessionDigest: string = '',
 ): string {
-  const system = (systemPrompt?.trim() || OFFLINE_SYSTEM_PROMPT).slice(0, 800);
+  const base = (systemPrompt?.trim() || OFFLINE_SYSTEM_PROMPT).slice(0, 700);
+  const digestLine = sessionDigest.trim()
+    ? `\nEarlier chat gist: ${sessionDigest.trim().slice(0, 280)}`
+    : '';
+  const system = `${base}${digestLine}`.slice(0, 900);
   const user = buildRagUserMessage(question, chunks);
   const style = model?.promptStyle ?? 'plain';
 
