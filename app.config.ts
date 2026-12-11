@@ -14,7 +14,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     appEnv: process.env.EXPO_PUBLIC_APP_ENV ?? 'development',
     apiUrl: process.env.EXPO_PUBLIC_API_URL ?? '',
     eas: {
-      projectId: process.env.EAS_PROJECT_ID,
+      projectId: process.env.EAS_PROJECT_ID ?? 'f163b29a-3433-4fd0-9b5b-afa8e87e4403',
     },
   },
   ios: {

@@ -1,10 +1,12 @@
 import { useAiStore } from '@/features/ai/ai-store';
 import {
   completeLlama,
+  getLoadedModelId,
   isLlamaLoaded,
   isLlamaNativeAvailable,
   loadLlama,
 } from '@/features/ai/llama-engine';
+import { getModelById } from '@/features/ai/model-config';
 import { getOfflineModelPath, offlineModelExists } from '@/features/ai/model-download';
 import {
   buildRagPrompt,
@@ -15,12 +17,14 @@ import {
 export type AskResult = {
   answer: string;
   mode: 'llama' | 'extractive';
+  modelId: string | null;
+  modelLabel: string | null;
   sources: { guideId: string; title: string; heading: string }[];
 };
 
 /**
- * Offline ask: retrieve guide chunks → llama.rn if native+model ready,
- * otherwise extractive answer from the same chunks (still useful in Expo Go).
+ * Offline ask: retrieve guide chunks → llama.rn if user chose neural + native+model,
+ * otherwise extractive answer from the same chunks.
  */
 export async function askOffline(question: string): Promise<AskResult> {
   const chunks = retrieveGuideChunks(question, 4);
@@ -30,21 +34,24 @@ export async function askOffline(question: string): Promise<AskResult> {
     heading: c.heading,
   }));
 
-  const { activeModelId, selectedModelId } = useAiStore.getState();
+  const { activeModelId, selectedModelId, useNeuralChat } = useAiStore.getState();
   const modelId = activeModelId ?? selectedModelId;
+  const model = getModelById(modelId);
   const hasFile = await offlineModelExists(modelId);
   const native = isLlamaNativeAvailable();
 
-  if (hasFile && native) {
+  if (useNeuralChat && hasFile && native) {
     const path = getOfflineModelPath(modelId);
-    if (!isLlamaLoaded()) {
+    if (!isLlamaLoaded() || getLoadedModelId() !== modelId) {
       await loadLlama(path, modelId);
     }
-    const prompt = buildRagPrompt(question, chunks);
+    const prompt = buildRagPrompt(question, chunks, model);
     const text = await completeLlama(prompt);
     return {
       answer: text || extractiveAnswer(question, chunks),
       mode: 'llama',
+      modelId: model.id,
+      modelLabel: model.displayName,
       sources,
     };
   }
@@ -52,6 +59,8 @@ export async function askOffline(question: string): Promise<AskResult> {
   return {
     answer: extractiveAnswer(question, chunks),
     mode: 'extractive',
+    modelId: hasFile ? model.id : null,
+    modelLabel: hasFile ? model.displayName : null,
     sources,
   };
 }

@@ -65,18 +65,49 @@ export async function loadLlama(
   loadedModel = model;
 }
 
+function stopTokensFor(model: OfflineModelOption | null): string[] {
+  const style = model?.promptStyle ?? 'plain';
+  if (style === 'chatml') {
+    return ['<|im_end|>', '<|im_start|>', '</s>'];
+  }
+  if (style === 'llama3') {
+    return ['<|eot_id|>', '<|end_of_text|>'];
+  }
+  return ['</s>', '<|im_end|>', 'Question:', 'User:'];
+}
+
 export async function completeLlama(prompt: string): Promise<string> {
   if (!context) throw new Error('Model not loaded');
-  const maxTokens = loadedModel?.maxTokens ?? 192;
+  const maxTokens = loadedModel?.maxTokens ?? 160;
   const result = await context.completion({
     prompt,
     n_predict: maxTokens,
-    temperature: 0.2,
-    stop: ['</s>', '<|im_end|>', 'Question:', 'User:'],
+    temperature: 0.15,
+    stop: stopTokensFor(loadedModel),
   });
-  return (result.text ?? '').trim();
+  return cleanupAnswer((result.text ?? '').trim());
+}
+
+/** Strip leftover role tags / runaway echo from small instruct models. */
+function cleanupAnswer(text: string): string {
+  let out = text
+    .replace(/<\|im_end\|>/g, '')
+    .replace(/<\|im_start\|>/g, '')
+    .replace(/<\|eot_id\|>/g, '')
+    .replace(/^(assistant|Answer)\s*:\s*/i, '')
+    .trim();
+
+  // Cut if the model starts inventing a follow-up user turn
+  const cut = out.search(/\n(?:User|Question|Human)\s*:/i);
+  if (cut > 40) out = out.slice(0, cut).trim();
+
+  return out;
 }
 
 export function isLlamaLoaded(): boolean {
   return context != null;
+}
+
+export function getLoadedModelId(): string | null {
+  return loadedModel?.id ?? null;
 }

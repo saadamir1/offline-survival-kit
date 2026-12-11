@@ -18,11 +18,20 @@ export type OfflineModelOption = {
   storageMb: number;
   /** Rough RAM while the model is loaded */
   ramGbApprox: string;
-  /** One-line who should pick this */
+  /** One-line phone / download fit (our app guidance) */
   fit: string;
+  /** Lab / company behind the weights */
+  owner: string;
+  /**
+   * Short maker pitch from official model card / launch notes
+   * (not our phone-fit line). Paraphrased for UI length.
+   */
+  companyPitch: string;
   minTier: 'low' | 'mid' | 'high';
   contextSize: number;
   maxTokens: number;
+  /** Chat template for cleaner instruct output */
+  promptStyle: 'chatml' | 'llama3' | 'plain';
 };
 
 export const OFFLINE_MODELS: OfflineModelOption[] = [
@@ -38,9 +47,12 @@ export const OFFLINE_MODELS: OfflineModelOption[] = [
     storageMb: 101,
     ramGbApprox: '~0.5 GB',
     fit: 'Weak phones · fastest download',
+    owner: 'Hugging Face',
+    companyPitch: 'Compact on-device model for everyday tasks',
     minTier: 'low',
     contextSize: 2048,
-    maxTokens: 192,
+    maxTokens: 160,
+    promptStyle: 'chatml',
   },
   {
     id: 'smollm2-135m-q8',
@@ -52,9 +64,12 @@ export const OFFLINE_MODELS: OfflineModelOption[] = [
     storageMb: 138,
     ramGbApprox: '~0.6 GB',
     fit: 'Same size class, a bit sharper',
+    owner: 'Hugging Face',
+    companyPitch: 'Compact on-device model for everyday tasks',
     minTier: 'low',
     contextSize: 2048,
-    maxTokens: 192,
+    maxTokens: 160,
+    promptStyle: 'chatml',
   },
   {
     id: 'smollm2-360m-q4',
@@ -66,9 +81,12 @@ export const OFFLINE_MODELS: OfflineModelOption[] = [
     storageMb: 258,
     ramGbApprox: '~1.0 GB',
     fit: 'Better answers · mid phones',
+    owner: 'Hugging Face',
+    companyPitch: 'Stronger small on-device model — instruction & knowledge',
     minTier: 'mid',
     contextSize: 2048,
-    maxTokens: 220,
+    maxTokens: 180,
+    promptStyle: 'chatml',
   },
   {
     id: 'qwen25-05b-q4',
@@ -80,9 +98,12 @@ export const OFFLINE_MODELS: OfflineModelOption[] = [
     storageMb: 379,
     ramGbApprox: '~1.5 GB',
     fit: 'Stronger chat · needs free RAM',
+    owner: 'Alibaba (Qwen)',
+    companyPitch: 'More knowledge & instruction following · 29+ languages',
     minTier: 'mid',
     contextSize: 2048,
-    maxTokens: 256,
+    maxTokens: 180,
+    promptStyle: 'chatml',
   },
   {
     id: 'llama32-1b-q4',
@@ -94,9 +115,12 @@ export const OFFLINE_MODELS: OfflineModelOption[] = [
     storageMb: 770,
     ramGbApprox: '~2.8 GB',
     fit: 'Best quality here · high-end only',
+    owner: 'Meta',
+    companyPitch: 'Edge/mobile — local summarize, rewrite, follow instructions',
     minTier: 'high',
     contextSize: 2048,
-    maxTokens: 256,
+    maxTokens: 180,
+    promptStyle: 'llama3',
   },
 ];
 

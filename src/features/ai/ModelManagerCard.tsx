@@ -34,6 +34,7 @@ export function ModelManagerCard() {
   const selectedModelId = useAiStore((s) => s.selectedModelId);
   const setSelectedModelId = useAiStore((s) => s.setSelectedModelId);
   const setActiveModelId = useAiStore((s) => s.setActiveModelId);
+  const setUseNeuralChat = useAiStore((s) => s.setUseNeuralChat);
   const setModelReady = useAiStore((s) => s.setModelReady);
   const setSourceOk = useAiStore((s) => s.setSourceOk);
   const setLastError = useAiStore((s) => s.setLastError);
@@ -50,18 +51,28 @@ export function ModelManagerCard() {
   const device = deviceSummary();
   const tier = getDeviceTier();
   const selected = getModelById(selectedModelId);
+  const active = activeModelId ? getModelById(activeModelId) : null;
+  const selectedIsActive = Boolean(activeModelId && activeModelId === selectedModelId);
+  const selectedOnDisk = installed.includes(selectedModelId);
 
   const refresh = useCallback(
     async (modelId: string = selectedModelId) => {
-      const model = getModelById(modelId);
       const info = await getOfflineModelInfo(modelId);
       setSize(info.size);
       const ready = Boolean(info.exists && (info.size ?? 0) > 1_000_000);
       setModelReady(ready);
-      if (ready) setActiveModelId(modelId);
       const list = await listInstalledModels();
-      setInstalled(list.map((m) => m.modelId));
-      const probe = await probeModelSource(model.url);
+      const ids = list.map((m) => m.modelId);
+      setInstalled(ids);
+
+      const currentActive = useAiStore.getState().activeModelId;
+      if (currentActive && !ids.includes(currentActive)) {
+        setActiveModelId(ids[0] ?? null);
+      } else if (!currentActive && ready) {
+        setActiveModelId(modelId);
+      }
+
+      const probe = await probeModelSource(getModelById(modelId).url);
       setSourceOk(probe.ok);
       if (!probe.ok) setLastError(probe.error ?? `HTTP ${probe.status}`);
     },
@@ -73,6 +84,36 @@ export function ModelManagerCard() {
       void refresh(selectedModelId);
     }, [refresh, selectedModelId]),
   );
+
+  const activateModel = async (modelId: string) => {
+    setBusy(true);
+    setLastError(null);
+    try {
+      const path = await downloadOfflineModel(modelId); // returns existing path if present
+      setSelectedModelId(modelId);
+      setActiveModelId(modelId);
+      setUseNeuralChat(true);
+      if (native) {
+        setStatusLine(copy.loading);
+        await loadLlama(path, modelId);
+        setStatusLine(
+          copy.activeNow.replace('{name}', getModelById(modelId).displayName),
+        );
+      } else {
+        setStatusLine(
+          copy.activeNow.replace('{name}', getModelById(modelId).displayName),
+        );
+      }
+      await refresh(modelId);
+    } catch (err) {
+      logger.warn('activate model failed', err);
+      const msg = err instanceof Error ? err.message : copy.downloadFailed;
+      setLastError(msg);
+      setStatusLine(msg);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const onDownload = async () => {
     setBusy(true);
@@ -93,15 +134,14 @@ export function ModelManagerCard() {
       const path = await downloadOfflineModel(selectedModelId, (p) =>
         setProgress(p.progress),
       );
-      setStatusLine(copy.loading);
       setActiveModelId(selectedModelId);
+      setUseNeuralChat(true);
       if (native) {
+        setStatusLine(copy.loading);
         await loadLlama(path, selectedModelId);
-        setStatusLine(copy.readyNeural);
-      } else {
-        setStatusLine(copy.readyExtractive);
       }
-      await refresh();
+      setStatusLine(copy.activeNow.replace('{name}', selected.displayName));
+      await refresh(selectedModelId);
     } catch (err) {
       logger.warn('model download/load failed', err);
       const msg = err instanceof Error ? err.message : copy.downloadFailed;
@@ -117,7 +157,10 @@ export function ModelManagerCard() {
     try {
       await unloadLlama();
       await deleteOfflineModel(selectedModelId);
-      if (activeModelId === selectedModelId) setActiveModelId(null);
+      if (activeModelId === selectedModelId) {
+        const rest = installed.filter((id) => id !== selectedModelId);
+        setActiveModelId(rest[0] ?? null);
+      }
       setProgress(0);
       setStatusLine(copy.removed);
       await refresh();
@@ -130,13 +173,31 @@ export function ModelManagerCard() {
 
   return (
     <Card title={copy.cardTitle} hint={copy.cardHint} accent>
+      {active ? (
+        <View
+          style={[
+            styles.activeBanner,
+            { backgroundColor: theme.primarySoft, borderColor: theme.primary },
+          ]}>
+          <ThemedText type="smallBold" style={{ color: theme.primary }}>
+            {copy.activeBadge}
+          </ThemedText>
+          <ThemedText type="small">{active.displayName}</ThemedText>
+        </View>
+      ) : (
+        <ThemedText type="small" themeColor="textSecondary">
+          {copy.noneActive}
+        </ThemedText>
+      )}
+
       <ThemedText type="small" themeColor="textSecondary">
         {copy.pickModel}
       </ThemedText>
 
       <View style={styles.list}>
         {OFFLINE_MODELS.map((model) => {
-          const active = selectedModelId === model.id;
+          const isSelected = selectedModelId === model.id;
+          const isActive = activeModelId === model.id;
           const onDisk = installed.includes(model.id);
           const heavy = tierRank[model.minTier] > tierRank[tier];
           return (
@@ -152,23 +213,49 @@ export function ModelManagerCard() {
                 styles.option,
                 {
                   backgroundColor: theme.backgroundElement,
-                  borderColor: active ? theme.primary : theme.border,
+                  borderColor: isActive
+                    ? theme.primary
+                    : isSelected
+                      ? theme.border
+                      : theme.border,
+                  borderWidth: isActive ? 2 : 1,
                 },
               ]}>
               <View style={styles.optionTop}>
                 <ThemedText type="defaultSemiBold">{model.displayName}</ThemedText>
-                <ThemedText type="smallBold" style={{ color: theme.primary }}>
-                  {model.shortLabel}
-                </ThemedText>
+                <View style={styles.chips}>
+                  {isActive ? (
+                    <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                      {copy.activeBadge}
+                    </ThemedText>
+                  ) : null}
+                  <ThemedText type="smallBold" style={{ color: theme.primary }}>
+                    {model.shortLabel}
+                  </ThemedText>
+                </View>
               </View>
               <ThemedText type="small" themeColor="textSecondary">
-                {copy.storage}: ~{model.storageMb} MB · {copy.ram}: {model.ramGbApprox}
+                {copy.byOwner.replace('{owner}', model.owner)}
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {copy.makerSays}: {model.companyPitch}
               </ThemedText>
               <ThemedText type="small" themeColor="textMuted">
-                {model.fit}
+                {copy.ourFit}: {model.fit}
+              </ThemedText>
+              <ThemedText type="small" themeColor="textMuted">
+                {copy.storage}: ~{model.storageMb} MB · {copy.ram}: {model.ramGbApprox}
                 {onDisk ? ` · ${copy.installed}` : ''}
                 {heavy ? ` · ${copy.heavyHint}` : ''}
               </ThemedText>
+              {onDisk && !isActive ? (
+                <Button
+                  label={copy.useForChat}
+                  variant="secondary"
+                  onPress={() => void activateModel(model.id)}
+                  disabled={busy}
+                />
+              ) : null}
             </Pressable>
           );
         })}
@@ -217,6 +304,14 @@ export function ModelManagerCard() {
           onPress={() => void onDownload()}
           disabled={busy}
         />
+        {selectedOnDisk && !selectedIsActive ? (
+          <Button
+            label={copy.useForChat}
+            variant="secondary"
+            onPress={() => void activateModel(selectedModelId)}
+            disabled={busy}
+          />
+        ) : null}
         {modelReady ? (
           <Button
             label={copy.remove}
@@ -244,6 +339,13 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
+  activeBanner: {
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    padding: Spacing.three,
+    gap: 4,
+    marginBottom: Spacing.two,
+  },
   list: { gap: Spacing.two, marginVertical: Spacing.two },
   option: {
     borderRadius: Radius.md,
@@ -257,6 +359,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
   },
+  chips: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   fact: {
     flexDirection: 'row',
     justifyContent: 'space-between',

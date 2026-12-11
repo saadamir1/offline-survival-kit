@@ -1,3 +1,4 @@
+import type { OfflineModelOption } from '@/features/ai/model-config';
 import { SURVIVAL_GUIDES } from '@/features/survival/content/guides';
 
 export type RetrievedChunk = {
@@ -7,6 +8,14 @@ export type RetrievedChunk = {
   text: string;
   score: number;
 };
+
+/**
+ * Keep short — every system token costs speed and room for the answer
+ * on small on-device models. Longer prompts do slow generation a bit.
+ */
+export const OFFLINE_SYSTEM_PROMPT =
+  'Friendly calm preparedness coach. Use only Context. Warm plain English. ' +
+  'Keep it short. Prefer bullets. No fluff or invented medical advice. If Context is thin, say so kindly.';
 
 function tokens(q: string): string[] {
   return q
@@ -47,21 +56,54 @@ export function retrieveGuideChunks(query: string, limit = 4): RetrievedChunk[] 
   return chunks.sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
-export function buildRagPrompt(question: string, chunks: RetrievedChunk[]): string {
+function trimChunk(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  return `${text.slice(0, maxChars - 1).trim()}…`;
+}
+
+export function buildRagUserMessage(question: string, chunks: RetrievedChunk[]): string {
   const context = chunks
+    .slice(0, 3)
     .map(
       (c, i) =>
-        `[${i + 1}] ${c.guideTitle} — ${c.heading}\n${c.text}`,
+        `[${i + 1}] ${c.guideTitle} — ${c.heading}\n${trimChunk(c.text, 420)}`,
     )
     .join('\n\n');
 
   return (
-    `You are a calm preparedness assistant. Answer ONLY using the context below. ` +
-    `If the context is not enough, say what is missing. Keep under 120 words. ` +
-    `Do not invent medical prescriptions.\n\n` +
     `Context:\n${context || '(no matching guides)'}\n\n` +
-    `Question: ${question}\n\nAnswer:`
+    `Question: ${question}\n\n` +
+    `Reply in under 100 words. Use bullets when listing steps.`
   );
+}
+
+/** Full prompt string for the active model’s chat template. */
+export function buildRagPrompt(
+  question: string,
+  chunks: RetrievedChunk[],
+  model?: OfflineModelOption,
+): string {
+  const system = OFFLINE_SYSTEM_PROMPT;
+  const user = buildRagUserMessage(question, chunks);
+  const style = model?.promptStyle ?? 'plain';
+
+  if (style === 'chatml') {
+    return (
+      `<|im_start|>system\n${system}<|im_end|>\n` +
+      `<|im_start|>user\n${user}<|im_end|>\n` +
+      `<|im_start|>assistant\n`
+    );
+  }
+
+  if (style === 'llama3') {
+    return (
+      `<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n${system}<|eot_id|>` +
+      `<|start_header_id|>user<|end_header_id|>\n\n${user}<|eot_id|>` +
+      `<|start_header_id|>assistant<|end_header_id|>\n\n`
+    );
+  }
+
+  return `${system}\n\n${user}\n\nAnswer:`;
 }
 
 /** Extractive fallback when llama.rn native module is unavailable (e.g. Expo Go). */
@@ -73,9 +115,7 @@ export function extractiveAnswer(question: string, chunks: RetrievedChunk[]): st
   }
   const top = chunks.slice(0, 2);
   const body = top
-    .map((c) => `• ${c.guideTitle} / ${c.heading}: ${c.text}`)
+    .map((c) => `• ${c.guideTitle} / ${c.heading}: ${trimChunk(c.text, 280)}`)
     .join('\n\n');
-  return (
-    `From your offline guides (extractive — full neural model needs a native build):\n\n${body}`
-  );
+  return `From your offline guides:\n\n${body}`;
 }
