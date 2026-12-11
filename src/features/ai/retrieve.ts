@@ -14,15 +14,107 @@ export type RetrievedChunk = {
  * on small on-device models. Longer prompts do slow generation a bit.
  */
 export const OFFLINE_SYSTEM_PROMPT =
-  'Friendly calm preparedness coach. Use only Context. Warm plain English. ' +
-  'Keep it short. Prefer bullets. No fluff or invented medical advice. If Context is thin, say so kindly.';
+  'Friendly calm preparedness coach. Answer only what the user asked. ' +
+  'If they greet or chat casually, reply briefly and kindly — do not dump guide tips. ' +
+  'Use Context only when it helps the question. Warm plain English. Keep short. Prefer bullets for steps. ' +
+  'No invented medical advice. If Context is thin or unrelated, say so kindly.';
+
+const STOP = new Set([
+  'a',
+  'an',
+  'the',
+  'is',
+  'are',
+  'am',
+  'was',
+  'were',
+  'be',
+  'to',
+  'of',
+  'in',
+  'on',
+  'at',
+  'for',
+  'and',
+  'or',
+  'but',
+  'if',
+  'it',
+  'its',
+  'my',
+  'me',
+  'we',
+  'you',
+  'your',
+  'i',
+  'im',
+  'ive',
+  'id',
+  'do',
+  'does',
+  'did',
+  'how',
+  'what',
+  'when',
+  'where',
+  'why',
+  'who',
+  'can',
+  'could',
+  'would',
+  'should',
+  'please',
+  'hi',
+  'hey',
+  'hello',
+  'there',
+  'thanks',
+  'thank',
+  'ok',
+  'okay',
+  'yes',
+  'no',
+  'just',
+  'with',
+  'from',
+  'this',
+  'that',
+  'these',
+  'those',
+]);
 
 function tokens(q: string): string[] {
   return q
     .toLowerCase()
     .split(/[^a-z0-9+]+/i)
     .map((t) => t.trim())
-    .filter((t) => t.length >= 2);
+    .filter((t) => t.length >= 2 && !STOP.has(t));
+}
+
+/** Casual greeting / thanks — no guide dump. */
+export function isCasualChat(question: string): boolean {
+  const raw = question.trim().toLowerCase().replace(/[!?.]+$/g, '');
+  if (!raw) return true;
+  if (
+    /^(hi|hello|hey|hiya|good morning|good afternoon|good evening|thanks|thank you|thx|ok|okay|bye|yo)\b/.test(
+      raw,
+    )
+  ) {
+    return true;
+  }
+  // Very short with no content tokens after stopword filter
+  return tokens(question).length === 0 && raw.split(/\s+/).length <= 4;
+}
+
+export function casualChatReply(question: string): string {
+  const raw = question.trim().toLowerCase();
+  if (/thank/.test(raw)) {
+    return 'You’re welcome. Ask anytime about water, first aid, heat, or your go-bag.';
+  }
+  if (/bye/.test(raw)) {
+    return 'Take care. I’m here when you need a preparedness tip.';
+  }
+  return 'Hi — I’m your offline survival helper. Ask about water, first aid, heat, shelter, or your go-bag whenever you’re ready.';
 }
 
 /** Keyword RAG over bundled guides — no embeddings, fully offline. */
@@ -53,7 +145,10 @@ export function retrieveGuideChunks(query: string, limit = 4): RetrievedChunk[] 
     }
   }
 
-  return chunks.sort((a, b) => b.score - a.score).slice(0, limit);
+  const ranked = chunks.sort((a, b) => b.score - a.score).slice(0, limit);
+  // Drop weak matches so greetings / vague words don't pull random guides
+  if (!ranked.length || ranked[0].score < 3) return [];
+  return ranked;
 }
 
 function trimChunk(text: string, maxChars: number): string {
@@ -73,7 +168,7 @@ export function buildRagUserMessage(question: string, chunks: RetrievedChunk[]):
   return (
     `Context:\n${context || '(no matching guides)'}\n\n` +
     `Question: ${question}\n\n` +
-    `Reply in under 100 words. Use bullets when listing steps.`
+    `Reply only to the question. Under 100 words. Bullets for steps. Ignore Context if it does not match.`
   );
 }
 
@@ -82,8 +177,9 @@ export function buildRagPrompt(
   question: string,
   chunks: RetrievedChunk[],
   model?: OfflineModelOption,
+  systemPrompt?: string,
 ): string {
-  const system = OFFLINE_SYSTEM_PROMPT;
+  const system = (systemPrompt?.trim() || OFFLINE_SYSTEM_PROMPT).slice(0, 800);
   const user = buildRagUserMessage(question, chunks);
   const style = model?.promptStyle ?? 'plain';
 
@@ -108,6 +204,9 @@ export function buildRagPrompt(
 
 /** Extractive fallback when llama.rn native module is unavailable (e.g. Expo Go). */
 export function extractiveAnswer(question: string, chunks: RetrievedChunk[]): string {
+  if (isCasualChat(question)) {
+    return casualChatReply(question);
+  }
   if (!chunks.length) {
     return (
       'No matching guide sections found on this device. Try words like water, bleeding, heat, or go-bag — or open Guides.'

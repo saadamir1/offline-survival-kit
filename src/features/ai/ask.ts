@@ -10,7 +10,9 @@ import { getModelById } from '@/features/ai/model-config';
 import { getOfflineModelPath, offlineModelExists } from '@/features/ai/model-download';
 import {
   buildRagPrompt,
+  casualChatReply,
   extractiveAnswer,
+  isCasualChat,
   retrieveGuideChunks,
 } from '@/features/ai/retrieve';
 
@@ -27,6 +29,23 @@ export type AskResult = {
  * otherwise extractive answer from the same chunks.
  */
 export async function askOffline(question: string): Promise<AskResult> {
+  const { activeModelId, selectedModelId, useNeuralChat, customSystemPrompt } =
+    useAiStore.getState();
+  const modelId = activeModelId ?? selectedModelId;
+  const model = getModelById(modelId);
+  const hasFile = await offlineModelExists(modelId);
+  const native = isLlamaNativeAvailable();
+
+  if (isCasualChat(question)) {
+    return {
+      answer: casualChatReply(question),
+      mode: 'extractive',
+      modelId: hasFile ? model.id : null,
+      modelLabel: hasFile ? model.displayName : null,
+      sources: [],
+    };
+  }
+
   const chunks = retrieveGuideChunks(question, 4);
   const sources = chunks.map((c) => ({
     guideId: c.guideId,
@@ -34,18 +53,17 @@ export async function askOffline(question: string): Promise<AskResult> {
     heading: c.heading,
   }));
 
-  const { activeModelId, selectedModelId, useNeuralChat } = useAiStore.getState();
-  const modelId = activeModelId ?? selectedModelId;
-  const model = getModelById(modelId);
-  const hasFile = await offlineModelExists(modelId);
-  const native = isLlamaNativeAvailable();
-
   if (useNeuralChat && hasFile && native) {
     const path = getOfflineModelPath(modelId);
     if (!isLlamaLoaded() || getLoadedModelId() !== modelId) {
       await loadLlama(path, modelId);
     }
-    const prompt = buildRagPrompt(question, chunks, model);
+    const prompt = buildRagPrompt(
+      question,
+      chunks,
+      model,
+      customSystemPrompt || undefined,
+    );
     const text = await completeLlama(prompt);
     return {
       answer: text || extractiveAnswer(question, chunks),

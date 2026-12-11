@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
@@ -6,13 +6,19 @@ import { Button, Card } from '@/components/foundation';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAiStore } from '@/features/ai/ai-store';
+import {
+  clearDownloadJobMessage,
+  getDownloadJobState,
+  startModelDownload,
+  subscribeDownloadJob,
+} from '@/features/ai/download-job';
 import { isLlamaNativeAvailable, loadLlama, unloadLlama } from '@/features/ai/llama-engine';
 import { getModelById, OFFLINE_MODELS } from '@/features/ai/model-config';
 import {
   deleteOfflineModel,
-  downloadOfflineModel,
   getOfflineModelInfo,
   listInstalledModels,
+  offlineModelExists,
   probeModelSource,
 } from '@/features/ai/model-download';
 import { useTheme } from '@/hooks/use-theme';
@@ -42,11 +48,14 @@ export function ModelManagerCard() {
   const sourceOk = useAiStore((s) => s.sourceOk);
   const activeModelId = useAiStore((s) => s.activeModelId);
 
-  const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [localBusy, setLocalBusy] = useState(false);
   const [size, setSize] = useState<number | null>(null);
   const [installed, setInstalled] = useState<string[]>([]);
   const [statusLine, setStatusLine] = useState('');
+  const [jobProgress, setJobProgress] = useState(0);
+  const [jobRunning, setJobRunning] = useState(false);
+  const [jobModelId, setJobModelId] = useState<string | null>(null);
+
   const native = isLlamaNativeAvailable();
   const device = deviceSummary();
   const tier = getDeviceTier();
@@ -54,6 +63,50 @@ export function ModelManagerCard() {
   const active = activeModelId ? getModelById(activeModelId) : null;
   const selectedIsActive = Boolean(activeModelId && activeModelId === selectedModelId);
   const selectedOnDisk = installed.includes(selectedModelId);
+  const busy = localBusy || jobRunning;
+
+  useEffect(() => {
+    return subscribeDownloadJob((job) => {
+      setJobProgress(job.progress);
+      setJobRunning(job.status === 'running');
+      setJobModelId(job.modelId);
+      if (job.message) setStatusLine(job.message);
+      if (job.status === 'done' && job.modelId) {
+        const doneId = job.modelId;
+        void (async () => {
+          setActiveModelId(doneId);
+          setUseNeuralChat(true);
+          setSelectedModelId(doneId);
+          if (native) {
+            try {
+              setStatusLine(copy.loading);
+              await loadLlama((await getOfflineModelInfo(doneId)).uri, doneId);
+            } catch (err) {
+              logger.warn('post-download load failed', err);
+            }
+          }
+          setStatusLine(
+            copy.activeNow.replace('{name}', getModelById(doneId).displayName),
+          );
+          setModelReady(true);
+          const list = await listInstalledModels();
+          setInstalled(list.map((m) => m.modelId));
+        })();
+      }
+      if (job.status === 'error') {
+        setLastError(job.message);
+      }
+    });
+  }, [
+    copy.activeNow,
+    copy.loading,
+    native,
+    setActiveModelId,
+    setLastError,
+    setModelReady,
+    setSelectedModelId,
+    setUseNeuralChat,
+  ]);
 
   const refresh = useCallback(
     async (modelId: string = selectedModelId) => {
@@ -72,11 +125,23 @@ export function ModelManagerCard() {
         setActiveModelId(modelId);
       }
 
+      const job = getDownloadJobState();
+      if (job.status === 'running') {
+        setStatusLine(job.message || copy.downloadingBg);
+      }
+
       const probe = await probeModelSource(getModelById(modelId).url);
       setSourceOk(probe.ok);
       if (!probe.ok) setLastError(probe.error ?? `HTTP ${probe.status}`);
     },
-    [selectedModelId, setActiveModelId, setLastError, setModelReady, setSourceOk],
+    [
+      copy.downloadingBg,
+      selectedModelId,
+      setActiveModelId,
+      setLastError,
+      setModelReady,
+      setSourceOk,
+    ],
   );
 
   useFocusEffect(
@@ -86,24 +151,20 @@ export function ModelManagerCard() {
   );
 
   const activateModel = async (modelId: string) => {
-    setBusy(true);
+    setLocalBusy(true);
     setLastError(null);
     try {
-      const path = await downloadOfflineModel(modelId); // returns existing path if present
+      const exists = await offlineModelExists(modelId);
+      if (!exists) throw new Error(copy.downloadFailed);
+      const info = await getOfflineModelInfo(modelId);
       setSelectedModelId(modelId);
       setActiveModelId(modelId);
       setUseNeuralChat(true);
       if (native) {
         setStatusLine(copy.loading);
-        await loadLlama(path, modelId);
-        setStatusLine(
-          copy.activeNow.replace('{name}', getModelById(modelId).displayName),
-        );
-      } else {
-        setStatusLine(
-          copy.activeNow.replace('{name}', getModelById(modelId).displayName),
-        );
+        await loadLlama(info.uri, modelId);
       }
+      setStatusLine(copy.activeNow.replace('{name}', getModelById(modelId).displayName));
       await refresh(modelId);
     } catch (err) {
       logger.warn('activate model failed', err);
@@ -111,49 +172,29 @@ export function ModelManagerCard() {
       setLastError(msg);
       setStatusLine(msg);
     } finally {
-      setBusy(false);
+      setLocalBusy(false);
     }
   };
 
   const onDownload = async () => {
-    setBusy(true);
     setLastError(null);
-    setProgress(0);
-    setStatusLine(copy.probing);
+    clearDownloadJobMessage();
+    setStatusLine(copy.downloadingBg);
     try {
-      const probe = await probeModelSource(selected.url);
-      setSourceOk(probe.ok);
-      if (!probe.ok && selected.fallbackUrl) {
-        const fb = await probeModelSource(selected.fallbackUrl);
-        setSourceOk(fb.ok);
-        if (!fb.ok) throw new Error(copy.sourceDown);
-      } else if (!probe.ok) {
-        throw new Error(copy.sourceDown);
-      }
-      setStatusLine(copy.downloading);
-      const path = await downloadOfflineModel(selectedModelId, (p) =>
-        setProgress(p.progress),
-      );
-      setActiveModelId(selectedModelId);
-      setUseNeuralChat(true);
-      if (native) {
-        setStatusLine(copy.loading);
-        await loadLlama(path, selectedModelId);
-      }
-      setStatusLine(copy.activeNow.replace('{name}', selected.displayName));
-      await refresh(selectedModelId);
+      await startModelDownload(selectedModelId, {
+        probing: copy.probing,
+        downloading: copy.downloadingBg,
+      });
     } catch (err) {
-      logger.warn('model download/load failed', err);
+      logger.warn('model download failed', err);
       const msg = err instanceof Error ? err.message : copy.downloadFailed;
       setLastError(msg);
       setStatusLine(msg);
-    } finally {
-      setBusy(false);
     }
   };
 
   const onRemove = async () => {
-    setBusy(true);
+    setLocalBusy(true);
     try {
       await unloadLlama();
       await deleteOfflineModel(selectedModelId);
@@ -161,13 +202,12 @@ export function ModelManagerCard() {
         const rest = installed.filter((id) => id !== selectedModelId);
         setActiveModelId(rest[0] ?? null);
       }
-      setProgress(0);
       setStatusLine(copy.removed);
       await refresh();
     } catch (err) {
       setLastError(err instanceof Error ? err.message : copy.downloadFailed);
     } finally {
-      setBusy(false);
+      setLocalBusy(false);
     }
   };
 
@@ -193,6 +233,9 @@ export function ModelManagerCard() {
       <ThemedText type="small" themeColor="textSecondary">
         {copy.pickModel}
       </ThemedText>
+      <ThemedText type="small" themeColor="textMuted">
+        {copy.selectHint}
+      </ThemedText>
 
       <View style={styles.list}>
         {OFFLINE_MODELS.map((model) => {
@@ -200,6 +243,7 @@ export function ModelManagerCard() {
           const isActive = activeModelId === model.id;
           const onDisk = installed.includes(model.id);
           const heavy = tierRank[model.minTier] > tierRank[tier];
+          const downloadingThis = jobRunning && jobModelId === model.id;
           return (
             <Pressable
               key={model.id}
@@ -212,18 +256,25 @@ export function ModelManagerCard() {
               style={[
                 styles.option,
                 {
-                  backgroundColor: theme.backgroundElement,
+                  backgroundColor: isSelected
+                    ? theme.backgroundSelected
+                    : theme.backgroundElement,
                   borderColor: isActive
                     ? theme.primary
                     : isSelected
-                      ? theme.border
+                      ? theme.warning
                       : theme.border,
-                  borderWidth: isActive ? 2 : 1,
+                  borderWidth: isActive || isSelected ? 2 : 1,
                 },
               ]}>
               <View style={styles.optionTop}>
                 <ThemedText type="defaultSemiBold">{model.displayName}</ThemedText>
                 <View style={styles.chips}>
+                  {isSelected && !isActive ? (
+                    <ThemedText type="smallBold" style={{ color: theme.warning }}>
+                      {copy.selectedBadge}
+                    </ThemedText>
+                  ) : null}
                   {isActive ? (
                     <ThemedText type="smallBold" style={{ color: theme.primary }}>
                       {copy.activeBadge}
@@ -247,6 +298,7 @@ export function ModelManagerCard() {
                 {copy.storage}: ~{model.storageMb} MB · {copy.ram}: {model.ramGbApprox}
                 {onDisk ? ` · ${copy.installed}` : ''}
                 {heavy ? ` · ${copy.heavyHint}` : ''}
+                {downloadingThis ? ` · ${copy.downloadingShort}` : ''}
               </ThemedText>
               {onDisk && !isActive ? (
                 <Button
@@ -278,24 +330,32 @@ export function ModelManagerCard() {
         }
       />
 
-      {busy ? (
+      {jobRunning || statusLine ? (
         <View style={styles.progressWrap}>
-          <View style={[styles.track, { backgroundColor: theme.backgroundElement }]}>
-            <View
-              style={[
-                styles.fill,
-                { backgroundColor: theme.primary, width: `${Math.round(progress * 100)}%` },
-              ]}
-            />
-          </View>
+          {jobRunning ? (
+            <View style={[styles.track, { backgroundColor: theme.backgroundElement }]}>
+              <View
+                style={[
+                  styles.fill,
+                  {
+                    backgroundColor: theme.primary,
+                    width: `${Math.round(jobProgress * 100)}%`,
+                  },
+                ]}
+              />
+            </View>
+          ) : null}
           <ThemedText type="small" themeColor="textMuted">
-            {Math.round(progress * 100)}% · {statusLine || copy.working}
+            {jobRunning
+              ? `${Math.round(jobProgress * 100)}% · ${statusLine || copy.working}`
+              : statusLine}
           </ThemedText>
+          {jobRunning ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              {copy.downloadingCanLeave}
+            </ThemedText>
+          ) : null}
         </View>
-      ) : statusLine ? (
-        <ThemedText type="small" themeColor="textSecondary">
-          {statusLine}
-        </ThemedText>
       ) : null}
 
       <View style={styles.actions}>
@@ -359,7 +419,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
   },
-  chips: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  chips: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexWrap: 'wrap' },
   fact: {
     flexDirection: 'row',
     justifyContent: 'space-between',
