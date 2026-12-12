@@ -5,4 +5,5 @@ export const StorageKeys = {
   onboardingDone: 'sk.onboarding.done.v1',
   kit: 'sk.kit.v1',
   ai: 'sk.ai.v1',
+  maps: 'sk.maps.v1',
 } as const;

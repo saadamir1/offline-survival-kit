@@ -2,6 +2,16 @@
 
 Newest on top.
 
+## 2026-12-13 — Offline maps
+
+```powershell
+cd D:\MYAPPS\offline-survival-kit
+npm install @maplibre/maplibre-react-native
+npm run typecheck
+npm run smoke:maps
+# EAS preview required for real map + pack download (not web)
+```
+
 ## 2026-12-13 — Web UI preview (no phone)
 
 ```powershell

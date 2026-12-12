@@ -22,6 +22,7 @@ function RootStack() {
       }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="tools" options={{ title: 'Tools', presentation: 'card' }} />
+      <Stack.Screen name="map" options={{ title: 'Map', presentation: 'card' }} />
       <Stack.Screen name="guide/[id]" options={{ title: 'Guide', presentation: 'card' }} />
       <Stack.Screen
         name="checklist/[id]"

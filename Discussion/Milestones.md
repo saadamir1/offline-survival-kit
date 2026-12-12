@@ -12,12 +12,13 @@
 8. **2026-12-11** — BM25 + synonym RAG; lean model RAM; compact chat memory.
 9. **2026-12-11** — Offline tools pack: compass, screen light, SOS flash — modern dial UI; Home entry; stack `/tools` (no 7th tab).
 10. **2026-12-13** — App-wide chrome trim: less text, drop duplicate CTAs, short empty states; industry stress-UI density.
+11. **2026-12-13** — Offline maps: MapLibre + OpenFreeMap city packs (Jeddah/Riyadh/Makkah/Karachi); sleek map UI; smoke:maps.
 
 ## Next
 
-11. Install preview APK → smoke Tools + Ask on phone.
-12. AR/UR locale packs.
-13. Optional later: maps / panic first-aid / AR.
+12. Install preview APK → smoke Map download + Tools + Ask on phone.
+13. AR/UR locale packs.
+14. Optional later: panic first-aid / AR.
 
 ## Guides from user
 

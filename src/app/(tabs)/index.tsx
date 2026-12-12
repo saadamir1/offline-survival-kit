@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 
 const TOOLS_HREF = '/tools' as Href;
+const MAP_HREF = '/map' as Href;
 
 import { Card, Screen } from '@/components/foundation';
 import { ThemedText } from '@/components/themed-text';
@@ -26,9 +27,14 @@ export default function HomeScreen() {
       </View>
 
       <Card
+        title={copy.mapTitle}
+        hint={copy.mapBody}
+        accent
+        onPress={() => router.push(MAP_HREF)}
+      />
+      <Card
         title={copy.toolsTitle}
         hint={copy.toolsBody}
-        accent
         onPress={() => router.push(TOOLS_HREF)}
       />
 

@@ -25,6 +25,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       ...(config.ios?.infoPlist ?? {}),
       NSMotionUsageDescription:
         'Survival Kit uses motion sensors for the offline compass.',
+      NSLocationWhenInUseUsageDescription:
+        'Survival Kit can show your position on the offline map.',
     },
   },
   android: {
@@ -36,7 +38,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     package: process.env.ANDROID_PACKAGE ?? 'com.saadamir1.survivalkit',
-    permissions: ['android.permission.HIGH_SAMPLING_RATE_SENSORS'],
+    permissions: [
+      'android.permission.HIGH_SAMPLING_RATE_SENSORS',
+      'android.permission.ACCESS_COARSE_LOCATION',
+      'android.permission.ACCESS_FINE_LOCATION',
+    ],
   },
   web: {
     ...(config.web ?? {}),
@@ -48,6 +54,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     'expo-dev-client',
     'expo-brightness',
+    '@maplibre/maplibre-react-native',
     [
       'expo-splash-screen',
       {
