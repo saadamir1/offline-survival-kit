@@ -118,10 +118,6 @@ export default function ToolsScreen() {
     <>
       <Stack.Screen options={{ title: copy.title }} />
       <Screen>
-        <ThemedText type="small" themeColor="textSecondary">
-          {copy.subtitle}
-        </ThemedText>
-
         <View
           style={[
             styles.panel,
@@ -253,6 +249,8 @@ export default function ToolsScreen() {
             soft="rgba(227, 165, 58, 0.14)"
             border={theme.border}
             bg={theme.backgroundElevated}
+            onLabel={copy.on}
+            offLabel={copy.off}
             onPress={() => setToolMode('light')}
           />
           <ToolToggle
@@ -263,6 +261,8 @@ export default function ToolsScreen() {
             soft="rgba(240, 113, 103, 0.14)"
             border={theme.border}
             bg={theme.backgroundElevated}
+            onLabel={copy.on}
+            offLabel={copy.off}
             onPress={() => setToolMode('sos')}
           />
         </View>
@@ -303,6 +303,8 @@ function ToolToggle({
   soft,
   border,
   bg,
+  onLabel,
+  offLabel,
   onPress,
 }: {
   label: string;
@@ -312,6 +314,8 @@ function ToolToggle({
   soft: string;
   border: string;
   bg: string;
+  onLabel: string;
+  offLabel: string;
   onPress: () => void;
 }) {
   return (
@@ -329,12 +333,12 @@ function ToolToggle({
       ]}>
       <View style={[styles.dot, { backgroundColor: accent }]} />
       <ThemedText type="defaultSemiBold">{label}</ThemedText>
-      <ThemedText type="small" themeColor="textMuted" numberOfLines={2}>
+      <ThemedText type="small" themeColor="textMuted" numberOfLines={1}>
         {hint}
       </ThemedText>
       <View style={[styles.statusChip, { backgroundColor: soft, borderColor: accent }]}>
         <ThemedText type="smallBold" style={{ color: accent }}>
-          {active ? 'On' : 'Off'}
+          {active ? onLabel : offLabel}
         </ThemedText>
       </View>
     </Pressable>

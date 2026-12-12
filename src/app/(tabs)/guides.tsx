@@ -29,9 +29,6 @@ export default function GuidesScreen() {
       <ThemedText type="subtitle" style={styles.title}>
         {copy.title}
       </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {copy.subtitle}
-      </ThemedText>
 
       <View style={styles.chips}>
         <Chip

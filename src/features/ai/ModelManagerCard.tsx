@@ -23,7 +23,7 @@ import {
 } from '@/features/ai/model-download';
 import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/i18n';
-import { canRunOnDeviceModel, deviceSummary, getDeviceTier } from '@/lib/device';
+import { canRunOnDeviceModel, getDeviceTier } from '@/lib/device';
 import { hapticLight } from '@/lib/haptics';
 import { logger } from '@/lib/logger';
 
@@ -57,7 +57,6 @@ export function ModelManagerCard() {
   const [jobModelId, setJobModelId] = useState<string | null>(null);
 
   const native = isLlamaNativeAvailable();
-  const device = deviceSummary();
   const tier = getDeviceTier();
   const selected = getModelById(selectedModelId);
   const active = activeModelId ? getModelById(activeModelId) : null;
@@ -230,11 +229,8 @@ export function ModelManagerCard() {
         </ThemedText>
       )}
 
-      <ThemedText type="small" themeColor="textSecondary">
-        {copy.pickModel}
-      </ThemedText>
       <ThemedText type="small" themeColor="textMuted">
-        {copy.selectHint}
+        {copy.pickModel}
       </ThemedText>
 
       <View style={styles.list}>
@@ -285,17 +281,8 @@ export function ModelManagerCard() {
                   </ThemedText>
                 </View>
               </View>
-              <ThemedText type="small" themeColor="textSecondary">
-                {copy.byOwner.replace('{owner}', model.owner)}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {copy.makerSays}: {model.companyPitch}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textMuted">
-                {copy.ourFit}: {model.fit}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textMuted">
-                {copy.storage}: ~{model.storageMb} MB · {copy.ram}: {model.ramGbApprox}
+              <ThemedText type="small" themeColor="textMuted" numberOfLines={1}>
+                ~{model.storageMb} MB · {model.ramGbApprox} RAM
                 {onDisk ? ` · ${copy.installed}` : ''}
                 {heavy ? ` · ${copy.heavyHint}` : ''}
                 {downloadingThis ? ` · ${copy.downloadingShort}` : ''}
@@ -314,20 +301,11 @@ export function ModelManagerCard() {
       </View>
 
       <Row label={copy.source} value={sourceOk == null ? '…' : sourceOk ? copy.sourceOk : copy.sourceBad} />
-      <Row label={copy.onDevice} value={modelReady ? copy.yes : copy.no} />
       <Row label={copy.fileSize} value={formatMb(size)} />
-      <Row
-        label={copy.selectedStats}
-        value={`${selected.storageMb} MB disk · ${selected.ramGbApprox} RAM`}
-      />
       <Row label={copy.engine} value={native ? copy.engineNative : copy.engineExpoGo} />
       <Row
         label={copy.deviceGate}
-        value={
-          canRunOnDeviceModel()
-            ? `${device.tier} · ${copy.gateOk}`
-            : `${device.tier} · ${copy.gateWeak}`
-        }
+        value={canRunOnDeviceModel() ? copy.gateOk : copy.gateWeak}
       />
 
       {jobRunning || statusLine ? (

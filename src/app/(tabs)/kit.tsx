@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 
-import { Card, EmptyState, Screen } from '@/components/foundation';
+import { EmptyState, Screen } from '@/components/foundation';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { GuideListCard } from '@/features/survival/components/GuideListCard';
@@ -27,9 +27,6 @@ export default function KitScreen() {
       <ThemedText type="subtitle" style={styles.title}>
         {copy.title}
       </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {copy.subtitle}
-      </ThemedText>
 
       <ThemedText type="defaultSemiBold">{copy.checklists}</ThemedText>
       {PREP_CHECKLISTS.map((list) => {
@@ -48,10 +45,16 @@ export default function KitScreen() {
                 borderColor: theme.border,
               },
             ]}>
-            <ThemedText type="defaultSemiBold">{list.title}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
-              {list.summary}
-            </ThemedText>
+            <View style={styles.listTop}>
+              <ThemedText type="defaultSemiBold" style={styles.listTitle} numberOfLines={1}>
+                {list.title}
+              </ThemedText>
+              <ThemedText type="small" themeColor="textMuted">
+                {copy.progress
+                  .replace('{done}', String(done))
+                  .replace('{total}', String(total))}
+              </ThemedText>
+            </View>
             <View style={[styles.barTrack, { backgroundColor: theme.backgroundElement }]}>
               <View
                 style={[
@@ -63,25 +66,20 @@ export default function KitScreen() {
                 ]}
               />
             </View>
-            <ThemedText type="small" themeColor="textMuted">
-              {copy.progress
-                .replace('{done}', String(done))
-                .replace('{total}', String(total))}
-            </ThemedText>
           </Pressable>
         );
       })}
 
       <ThemedText type="defaultSemiBold">{copy.saved}</ThemedText>
       {saved.length === 0 ? (
-        <EmptyState title={copy.savedEmpty} body={copy.savedEmptyBody} />
+        <EmptyState title={copy.savedEmpty} />
       ) : (
         saved.map((g) => (g ? <GuideListCard key={g.id} guide={g} /> : null))
       )}
 
       <ThemedText type="defaultSemiBold">{copy.recent}</ThemedText>
       {recentGuides.length === 0 ? (
-        <Card title={copy.recentEmpty} hint={copy.recentEmptyBody} />
+        <EmptyState title={copy.recentEmpty} />
       ) : (
         recentGuides.map((g) => (g ? <GuideListCard key={g.id} guide={g} /> : null))
       )}
@@ -95,13 +93,19 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     padding: Spacing.four,
-    gap: Spacing.one,
+    gap: Spacing.two,
   },
+  listTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.three,
+  },
+  listTitle: { flex: 1 },
   barTrack: {
     height: 6,
     borderRadius: Radius.pill,
     overflow: 'hidden',
-    marginTop: Spacing.two,
   },
   barFill: {
     height: '100%',

@@ -62,9 +62,7 @@ export default function SettingsScreen() {
       <ModelManagerCard />
       <DeveloperOptionsCard />
 
-      <Card title={copy.offlineTitle} hint={copy.offlineBody} accent />
-      <Card title={copy.storageTitle} hint={copy.storageBody} />
-      <Card title={copy.aiTitle} hint={copy.aiBody} />
+      <Card title={copy.offlineTitle} hint={copy.offlineBody} />
       <Card title={copy.disclaimerTitle} hint={copy.disclaimerBody} />
 
       <Card title={copy.about}>

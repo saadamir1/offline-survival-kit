@@ -33,9 +33,6 @@ export default function ChecklistDetailScreen() {
     <>
       <Stack.Screen options={{ title: list.title }} />
       <Screen tabSafe={false} showOfflineBanner={false}>
-        <ThemedText type="small" themeColor="textSecondary">
-          {list.summary}
-        </ThemedText>
         <ThemedText type="small" themeColor="textMuted">
           {copy.progress.replace('{done}', String(done)).replace('{total}', String(total))}
         </ThemedText>

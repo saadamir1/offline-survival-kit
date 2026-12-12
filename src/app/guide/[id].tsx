@@ -50,16 +50,13 @@ export default function GuideDetailScreen() {
         <ThemedText type="subtitle" style={styles.title}>
           {guide.title}
         </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {guide.summary}
-        </ThemedText>
         <ThemedText type="small" themeColor="textMuted">
           {copy.minutes.replace('{n}', String(guide.readMinutes))}
         </ThemedText>
 
         <Button
           label={bookmarked ? copy.saved : copy.save}
-          variant={bookmarked ? 'secondary' : 'primary'}
+          variant={bookmarked ? 'secondary' : 'ghost'}
           onPress={() => toggleBookmark(guide.id)}
           style={styles.saveBtn}
         />

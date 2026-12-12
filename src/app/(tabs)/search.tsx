@@ -22,9 +22,6 @@ export default function SearchScreen() {
       <ThemedText type="subtitle" style={styles.title}>
         {copy.title}
       </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {copy.hint}
-      </ThemedText>
 
       <View
         style={[

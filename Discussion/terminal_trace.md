@@ -2,6 +2,17 @@
 
 Newest on top.
 
+## 2026-12-13 — Web UI preview (no phone)
+
+```powershell
+cd D:\MYAPPS\offline-survival-kit
+$env:npm_config_cache = "D:\MYAPPS\.npm-cache"
+$env:TEMP = "D:\MYAPPS\.tmp"; $env:TMP = "D:\MYAPPS\.tmp"
+npx expo start --web --port 8082 --clear
+# open http://localhost:8082/
+# note: native AI download/compass sensors limited on web; UI layout works
+```
+
 ## 2026-12-11 — Offline tools pack
 
 ```powershell

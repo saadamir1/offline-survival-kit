@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 
 import {
@@ -13,8 +14,14 @@ export type DownloadProgress = {
   writtenBytes: number;
 };
 
+/** Native document dir only — web preview has no GGUF storage. */
+function docsBase(): string | null {
+  if (Platform.OS === 'web') return null;
+  return FileSystem.documentDirectory ?? null;
+}
+
 function modelPathFor(model: OfflineModelOption): string {
-  const base = FileSystem.documentDirectory;
+  const base = docsBase();
   if (!base) throw new Error('Document directory unavailable');
   return `${base}${model.fileName}`;
 }
@@ -24,6 +31,7 @@ export function getOfflineModelPath(modelId?: string): string {
 }
 
 export async function offlineModelExists(modelId?: string): Promise<boolean> {
+  if (!docsBase()) return false;
   const info = await FileSystem.getInfoAsync(modelPathFor(getModelById(modelId)));
   return Boolean(info.exists && !info.isDirectory && (info.size ?? 0) > 1_000_000);
 }
@@ -35,6 +43,9 @@ export async function getOfflineModelInfo(modelId?: string): Promise<{
   modelId: string;
 }> {
   const model = getModelById(modelId);
+  if (!docsBase()) {
+    return { exists: false, size: null, uri: '', modelId: model.id };
+  }
   const uri = modelPathFor(model);
   const info = await FileSystem.getInfoAsync(uri);
   return {
@@ -48,6 +59,7 @@ export async function getOfflineModelInfo(modelId?: string): Promise<{
 export async function listInstalledModels(): Promise<
   { modelId: string; size: number | null }[]
 > {
+  if (!docsBase()) return [];
   const out: { modelId: string; size: number | null }[] = [];
   for (const model of OFFLINE_MODELS) {
     const info = await FileSystem.getInfoAsync(modelPathFor(model));
@@ -79,6 +91,7 @@ export async function probeModelSource(
 }
 
 export async function deleteOfflineModel(modelId?: string): Promise<void> {
+  if (!docsBase()) return;
   const uri = modelPathFor(getModelById(modelId));
   const info = await FileSystem.getInfoAsync(uri);
   if (info.exists) {
@@ -94,6 +107,9 @@ export async function downloadOfflineModel(
   modelId: string,
   onProgress?: (p: DownloadProgress) => void,
 ): Promise<string> {
+  if (!docsBase()) {
+    throw new Error('Model download needs a phone/native build — not available in web preview.');
+  }
   const model = getModelById(modelId);
   const dest = modelPathFor(model);
   const existing = await FileSystem.getInfoAsync(dest);

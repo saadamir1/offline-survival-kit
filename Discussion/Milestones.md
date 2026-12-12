@@ -11,12 +11,13 @@
 7. **2026-12-11** — Optional offline AI: HF GGUF download (probed), Ask tab RAG, llama.rn for native builds; Expo Go extractive.
 8. **2026-12-11** — BM25 + synonym RAG; lean model RAM; compact chat memory.
 9. **2026-12-11** — Offline tools pack: compass, screen light, SOS flash — modern dial UI; Home entry; stack `/tools` (no 7th tab).
+10. **2026-12-13** — App-wide chrome trim: less text, drop duplicate CTAs, short empty states; industry stress-UI density.
 
 ## Next
 
-10. Install new preview APK → smoke Tools + Ask on phone.
-11. AR/UR locale packs.
-12. Optional later: maps / panic first-aid / AR.
+11. Install preview APK → smoke Tools + Ask on phone.
+12. AR/UR locale packs.
+13. Optional later: maps / panic first-aid / AR.
 
 ## Guides from user
 

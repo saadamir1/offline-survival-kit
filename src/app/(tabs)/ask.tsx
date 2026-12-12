@@ -106,9 +106,6 @@ export default function AskScreen() {
       <ThemedText type="subtitle" style={styles.title}>
         {copy.askTitle}
       </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {copy.askSubtitle}
-      </ThemedText>
 
       <View
         style={[
@@ -120,16 +117,6 @@ export default function AskScreen() {
             ? copy.usingModel.replace('{name}', active?.displayName ?? '—')
             : copy.usingGuides}
         </ThemedText>
-        {neuralOn && active ? (
-          <>
-            <ThemedText type="small" themeColor="textSecondary">
-              {copy.byOwner.replace('{owner}', active.owner)} · {active.companyPitch}
-            </ThemedText>
-            <ThemedText type="small" themeColor="textMuted">
-              {copy.ourFit}: {active.fit}
-            </ThemedText>
-          </>
-        ) : null}
         <ThemedText type="small" themeColor="textMuted">
           {neuralOn
             ? native

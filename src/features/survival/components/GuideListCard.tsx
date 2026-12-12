@@ -46,7 +46,7 @@ export function GuideListCard({ guide, snippet }: Props) {
         <ThemedText type="defaultSemiBold" numberOfLines={2}>
           {guide.title}
         </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary" numberOfLines={3}>
+        <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
           {snippet ?? guide.summary}
         </ThemedText>
         <ThemedText type="small" themeColor="textMuted">
